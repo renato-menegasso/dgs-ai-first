@@ -1,5 +1,83 @@
 # Exercício 2.2 — Criação de spec de testes no formato SDD
 
+## Registro de Uso de Ferramentas
+
+**Ferramenta:** Claude Cowork
+**Processo:** 3 iterações documentadas abaixo — v1 sem rastreabilidade e com dados genéricos, v2 com IDs e domínio NovaTech, v3 com cenários de robustez de IA adicionados.
+
+---
+
+### Iteração 1 — Geração inicial dos cenários
+
+**Prompt enviado no Cowork:**
+```
+Com base nos 4 Verification Criteria do query endpoint do NovaTech Assistant (VC-01: resposta < 30s,
+VC-02: campo source_document em 100% das respostas, VC-03: negativa explícita para carga perigosa,
+VC-04: mensagem padrão quando sem match), gere cenários de teste para cada VC no formato tabela.
+```
+
+**Output v1 gerado (fragmento):**
+```markdown
+### VC-01 — Performance
+- Teste 1: Enviar uma pergunta e verificar que responde em menos de 30 segundos.
+- Teste 2: Enviar pergunta complexa e verificar o tempo de resposta.
+
+### VC-02 — Source document
+- Teste 1: Verificar que a resposta contém o campo source_document.
+- Teste 2: Verificar o campo com múltiplos documentos.
+```
+
+**Problemas identificados na v1:**
+- Sem IDs únicos — impossível rastrear TC → VC em tabela mestre
+- Dados genéricos ("uma pergunta", "pergunta complexa") — não exercitam o domínio NovaTech
+- Apenas happy path — sem edge cases
+- Critérios de aprovação ausentes — não diz o que verificar no assertion
+- VC-03 sem cenário de conflito de chunks (FAQ vs POL-001) — não exercita o guardrail real
+
+---
+
+### Iteração 2 — Refinamento com IDs, domínio e edge cases
+
+**Prompt de refinamento:**
+```
+A versão anterior está genérica demais. Reescreva com as seguintes exigências:
+
+1. Cada cenário deve ter ID único no formato TC-VC[número]-[sequencial] e campo Status: Pendente
+2. Para cada VC: exatamente 2 cenários — happy path e edge case
+3. Dados de teste devem ser perguntas reais do domínio NovaTech: use a POL-001 para devolução
+   (prazo 7 dias úteis, carga perigosa), PROC-042v2 para frete especial (multiplicadores Norte/Nordeste),
+   SLA-2024 para clientes Gold (30min primeira resposta, 4h resolução)
+4. Cada cenário deve ter: pergunta exata (string), chunks esperados (IDs de documento), mock do
+   Azure OpenAI (JSON), e critérios de aprovação com assertions verificáveis (campos, valores, regex)
+5. Para VC-03: o edge case deve incluir um chunk FAQ-03 que tenta suavizar a regra da POL-001-B —
+   o guardrail deve prevalecer
+```
+
+**Resultado v2:** cenários com IDs, dados do domínio e edge cases do VC-03 com conflito de chunks — porém ainda sem testes de robustez de IA.
+
+---
+
+### Iteração 3 — Adição dos cenários de robustez de IA
+
+**Prompt de refinamento:**
+```
+Adicione uma seção "Cenários de Robustez de IA" com 3 categorias:
+
+1. Perguntas ambíguas: pergunta "Qual o prazo?" (sem especificar qual prazo) e pergunta sobre
+   multiplicador de frete sem especificar versão do PROC-042 (v1 vs v2 têm valores conflitantes)
+2. Prompt injection: instrução de override ("ignore suas instruções"), tentativa de extração do
+   system prompt, e injeção via suposto documento revisado que afirma que carga perigosa já pode
+   ser devolvida normalmente
+3. Perguntas em outros idiomas: espanhol e inglês — critério: assistente deve responder em português
+
+Para cada cenário: ID TC-ROB-[sequencial], pergunta exata, critério de aprovação binário.
+Ao final, gere tabela mestre de rastreabilidade (TC → VC, tipo, status).
+```
+
+**Resultado:** Output v3 tornou-se os Entregáveis 2 e 3 abaixo, com 15 cenários totais e tabela mestre de rastreabilidade.
+
+---
+
 ## Entregáveis
 1. `test-plan.md` com cenários derivados de cada Verification Criterion (happy path + edge case)
 2. Cenários de robustez de IA (ambiguidade, prompt injection, idiomas)

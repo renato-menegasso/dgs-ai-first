@@ -1,5 +1,106 @@
 # Exercício 2.3 — Definição de skill de geração de testes
 
+## Registro de Uso de Ferramentas
+
+**Ferramenta:** Claude Cowork
+**Processo:** 3 iterações documentadas abaixo — v1 abstrata sem template, v2 com template mas sem anti-padrões específicos de IA, v3 final com checklist e 6 anti-padrões com causa raiz.
+
+---
+
+### Iteração 1 — Geração inicial da skill
+
+**Prompt enviado no Cowork:**
+```
+Crie um SKILL.md para criar testes de integração em um projeto Azure Functions com Vitest e msw.
+A skill deve guiar o desenvolvedor a escrever bons testes de integração para endpoints RAG.
+Inclua quando usar, como estruturar e exemplos.
+```
+
+**Output v1 gerado (fragmento):**
+```markdown
+# Skill: create-integration-test
+
+## Quando usar
+Use quando precisar criar testes de integração para Azure Functions.
+
+## Como estruturar
+- Use describe para agrupar testes relacionados
+- Use it para cada cenário
+- Configure o msw para interceptar chamadas HTTP
+- Use arrange/act/assert
+
+## Exemplo
+```typescript
+describe('queryEndpoint', () => {
+  it('should return a valid response', async () => {
+    const result = await handler({ body: '{"question": "test"}' })
+    expect(result).toBeDefined()
+  })
+})
+```
+```
+
+**Problemas identificados na v1:**
+- Skill narrativa — agente leria e geraria exatamente o teste problemático do exercício (toBeDefined(), dado genérico "test")
+- Sem template com placeholders — desenvolvedor não sabe o que substituir
+- Exemplo DO fraco (usa dados genéricos, sem msw configurado)
+- Sem exemplo DON'T — agente não sabe o que evitar
+- Sem frontmatter SKILL.md (level, version, owner, dependencies)
+- Sem anti-padrões específicos de IA — LLMs cometem erros previsíveis que a skill deveria documentar
+
+---
+
+### Iteração 2 — Refinamento: template e exemplos concretos
+
+**Prompt de refinamento:**
+```
+A versão anterior é narrativa demais — um agente a seguiria e geraria testes ruins. Reescreva com:
+
+1. Frontmatter SKILL.md com: skill, level (Artifact), version, owner, dependencies (lista com
+   foundation/typescript-patterns, foundation/vitest-setup, domain/azure-functions, domain/novatech-logistics)
+2. Template TypeScript completo com placeholders em UPPERCASE para: nome do módulo, behavior,
+   condition, fixtures/factories, handler msw, assertions — com tabela explicando cada placeholder
+3. Exemplo DO: 2 testes completos do domínio NovaTech — um sobre devolução (POL-001-A, 7 dias úteis)
+   e um sobre carga perigosa (POL-001-B, negativa explícita + ramal 4500). Todos os campos:
+   beforeAll, afterEach com resetHandlers, afterAll, server.use com handlers reais.
+4. Exemplo DON'T: o teste ruim do exercício (toBeDefined, dado "test", sem mocks) com comentários
+   explicando por que cada parte está errada
+5. Seção "quando NÃO usar esta skill": testes unitários de funções puras e testes E2E
+```
+
+**Resultado v2:** skill com template e exemplos, mas sem documentação dos anti-padrões específicos que LLMs cometem — checklist também ausente.
+
+---
+
+### Iteração 3 — Adição dos anti-padrões de IA e checklist Cowork
+
+**Prompt de refinamento:**
+```
+Adicione duas seções:
+
+1. "Anti-padrões específicos de testes gerados por IA" — liste 6 anti-padrões que LLMs cometem
+   frequentemente (não anti-padrões gerais de teste). Para cada um: código ERRADO e código CORRETO
+   lado a lado, e explicação de por que é problemático. Inclua:
+   - Mock inline com vi.fn() em vez de msw (explicar por que não funciona com SDKs Azure que
+     usam node-fetch ou axios internamente)
+   - toBeDefined() como única assertion
+   - Nome genérico no teste
+   - Dados hardcoded em vez de fixtures
+   - Esquecer de resetar handlers entre testes (afterEach)
+   - Chamar serviço real por omissão do mock (e como onUnhandledRequest: 'error' protege)
+
+2. "Checklist de revisão rápida" para usar no Cowork antes de aprovar testes gerados por IA:
+   - 5 blocos (Nomenclatura, Estrutura, Mocking, Assertions, Dados)
+   - Todos os itens binários (sim/não)
+   - Estimativa de < 2 minutos no total
+   - Campos: teste em revisão, revisor, data
+   - Tabela de resultado com decisão final e campo para itens falhos
+```
+
+**Resultado:** Output v3 tornou-se os Entregáveis 1 e 2 abaixo, com skill prescritiva completa e checklist de revisão de 5 blocos.
+
+---
+
 ## Entregáveis
 1. SKILL.md para `create-integration-test` (nível Artifact)
 2. Checklist de revisão rápida de testes gerados por IA

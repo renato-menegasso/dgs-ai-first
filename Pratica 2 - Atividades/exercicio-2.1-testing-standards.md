@@ -1,5 +1,66 @@
 # Exercício 2.1 — Contribuição para o AGENTS.md: Seção "Testing Standards"
 
+## Registro de Uso de Ferramentas
+
+**Ferramenta:** Claude (chat)
+**Processo:** 2 iterações documentadas abaixo — v1 identificada como narrativa demais, v2 reescrita para ser prescritiva.
+
+---
+
+### Iteração 1 — Prompt inicial e output v1
+
+**Prompt enviado ao Claude:**
+```
+Você vai me ajudar a escrever a seção "Testing Standards" de um AGENTS.md para um projeto de Azure
+Functions com RAG (Azure AI Search + Azure OpenAI), stack Vitest + msw. Escreva padrões de teste que
+Copilot ou Claude Code devem seguir ao gerar testes neste repositório. O projeto é da NovaTech,
+empresa de logística — o assistente responde perguntas sobre frete, devolução e SLA.
+```
+
+**Output v1 gerado pelo Claude (resumo):**
+```markdown
+## Testing Standards
+
+Use Vitest para testes unitários e de integração. Sempre use mocks para chamadas externas.
+Nomeie seus testes de forma descritiva. Garanta que os testes sejam independentes entre si.
+Use arrange/act/assert como estrutura padrão. Evite assertions vagas como toBeDefined().
+Coverage mínimo recomendado de 80%.
+```
+
+**Problemas identificados na v1:**
+- Narrativo ("use mocks para chamadas externas") — agente não sabe *como* mockar, qual biblioteca, qual padrão
+- Sem exemplos de código — Copilot geraria testes usando `jest.fn()` inline em vez de msw
+- "Nomeie seus testes de forma descritiva" é vago — não diz o formato `should [X] when [Y]`
+- Sem distinção DEVE / NÃO DEVE com exemplos concretos — dois QAs não chegam à mesma conclusão
+- Não referencia o domínio NovaTech — agente geraria dados genéricos ("test", "hello")
+
+---
+
+### Iteração 2 — Prompt de refinamento e output v2
+
+**Prompt de refinamento:**
+```
+A versão anterior é muito narrativa — um agente de IA a ignoraria. Preciso que você reescreva
+seguindo estas restrições:
+
+1. Cada padrão deve ter um bloco de código TypeScript com exemplo CORRETO e ERRADO lado a lado
+2. A seção de nomenclatura deve especificar o formato exato: describe com nome do módulo,
+   it no formato "should [comportamento] when [condição]" — com exemplos reais do domínio NovaTech
+   (frete, devolução, SLA, carga perigosa)
+3. Mocking: especificar msw (Mock Service Worker) como biblioteca obrigatória — não vi.fn() inline.
+   Mostrar como configurar handlers reutilizáveis em tests/mocks/handlers.ts
+4. Criar tabela "O que todo teste DEVE ter" e "NÃO DEVE ter" com motivo para cada item
+5. Padrão de fixtures: mostrar estrutura de pastas e exemplo de factory
+6. Coverage: valor numérico obrigatório (80%) — não "recomendado"
+
+Use dados do domínio NovaTech em todos os exemplos: perguntas sobre devolução (POL-001),
+frete especial (PROC-042v2), SLA de clientes (SLA-2024), carga perigosa.
+```
+
+**Resultado:** Output v2 tornou-se o Entregável 1 abaixo, com todas as seções prescritivas, exemplos de código completos e tabelas binárias.
+
+---
+
 ## Entregáveis
 1. Seção "Testing Standards" do AGENTS.md
 2. Teste reescrito (antes/depois com explicações)
